@@ -46,6 +46,13 @@ class Hi04CanNode(Node):
         self.declare_parameter("publish_imu", True)
         self.declare_parameter("publish_tf", False)
         self.declare_parameter("tf_parent_frame", "world")
+        self.declare_parameter("acceleration_topic", "~/acceleration_mg")
+        self.declare_parameter("angular_velocity_topic", "~/angular_velocity_dps")
+        self.declare_parameter("euler_topic", "~/euler_deg")
+        self.declare_parameter("quaternion_topic", "~/quaternion")
+        self.declare_parameter("pressure_topic", "~/pressure")
+        self.declare_parameter("inclinometer_topic", "~/inclinometer_deg")
+        self.declare_parameter("imu_topic", "~/imu")
 
         parameter_names = [
             "port_name",
@@ -58,6 +65,13 @@ class Hi04CanNode(Node):
             "publish_imu",
             "publish_tf",
             "tf_parent_frame",
+            "acceleration_topic",
+            "angular_velocity_topic",
+            "euler_topic",
+            "quaternion_topic",
+            "pressure_topic",
+            "inclinometer_topic",
+            "imu_topic",
         ]
         self.get_logger().info("HI04 parameters:")
         for parameter in self.get_parameters(parameter_names):
@@ -74,6 +88,13 @@ class Hi04CanNode(Node):
         self.publish_imu = _as_bool(self.get_parameter("publish_imu").value)
         self.publish_tf = _as_bool(self.get_parameter("publish_tf").value)
         self.tf_parent_frame = str(self.get_parameter("tf_parent_frame").value)
+        self.acceleration_topic = str(self.get_parameter("acceleration_topic").value)
+        self.angular_velocity_topic = str(self.get_parameter("angular_velocity_topic").value)
+        self.euler_topic = str(self.get_parameter("euler_topic").value)
+        self.quaternion_topic = str(self.get_parameter("quaternion_topic").value)
+        self.pressure_topic = str(self.get_parameter("pressure_topic").value)
+        self.inclinometer_topic = str(self.get_parameter("inclinometer_topic").value)
+        self.imu_topic = str(self.get_parameter("imu_topic").value)
 
         if not 1 <= self.node_id <= 127:
             raise ValueError("node_id must be in CANopen range 1..127")
@@ -81,14 +102,31 @@ class Hi04CanNode(Node):
             raise ValueError("tf_parent_frame must not be empty when publish_tf is true")
         if self.publish_tf and self.tf_parent_frame == self.frame_id:
             raise ValueError("tf_parent_frame and frame_id must be different")
+        for name in (
+            "acceleration_topic",
+            "angular_velocity_topic",
+            "euler_topic",
+            "quaternion_topic",
+            "pressure_topic",
+            "inclinometer_topic",
+            "imu_topic",
+        ):
+            if not getattr(self, name):
+                raise ValueError(f"{name} must not be empty")
 
-        self.accel_mg_pub = self.create_publisher(Vector3Stamped, "~/acceleration_mg", 20)
-        self.gyro_dps_pub = self.create_publisher(Vector3Stamped, "~/angular_velocity_dps", 20)
-        self.euler_deg_pub = self.create_publisher(Vector3Stamped, "~/euler_deg", 20)
-        self.quaternion_pub = self.create_publisher(QuaternionStamped, "~/quaternion", 20)
-        self.pressure_pub = self.create_publisher(FluidPressure, "~/pressure", 20)
-        self.inclinometer_deg_pub = self.create_publisher(Vector3Stamped, "~/inclinometer_deg", 20)
-        self.imu_pub = self.create_publisher(Imu, "~/imu", 20)
+        self.accel_mg_pub = self.create_publisher(Vector3Stamped, self.acceleration_topic, 20)
+        self.gyro_dps_pub = self.create_publisher(
+            Vector3Stamped, self.angular_velocity_topic, 20
+        )
+        self.euler_deg_pub = self.create_publisher(Vector3Stamped, self.euler_topic, 20)
+        self.quaternion_pub = self.create_publisher(
+            QuaternionStamped, self.quaternion_topic, 20
+        )
+        self.pressure_pub = self.create_publisher(FluidPressure, self.pressure_topic, 20)
+        self.inclinometer_deg_pub = self.create_publisher(
+            Vector3Stamped, self.inclinometer_topic, 20
+        )
+        self.imu_pub = self.create_publisher(Imu, self.imu_topic, 20)
         self._tf_broadcaster = TransformBroadcaster(self) if self.publish_tf else None
 
         self._bus: Optional[can.BusABC] = None
